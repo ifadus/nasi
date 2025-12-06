@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Menu Ordering - POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+
+<style>
+body { font-family: 'Poppins', sans-serif; margin:0; background:#fff; color:#111; }
+
+.container { 
+  display:flex; 
+  max-width:1200px; 
+  margin:20px auto; 
+  gap:20px; 
+  padding: 10px;
+}
+
+.menu-section { flex:2; }
+.menu-set { margin-bottom:30px; }
+.menu-set h3 { margin-bottom:10px; }
+
+.menu-cards {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+}
+
+.menu-card {
+  border-radius:15px;
+  padding:20px;
+  text-align:center;
+  cursor:pointer;
+  transition:.2s;
+  background:#f4f4f4;
+}
+
+.menu-card:hover { 
+  transform:translateY(-3px); 
+  box-shadow:0 5px 10px rgba(0,0,0,0.2); 
+}
+
+.cart-section, .rekod-section { 
+  flex:1; 
+  border-radius:15px; 
+  padding:15px; 
+  background:#fff3; 
+}
+
+.cart-section { display:flex; flex-direction:column; }
+
+.cart-item { 
+  display:flex; 
+  justify-content:space-between; 
+  margin-bottom:10px; 
+  align-items:center; 
+}
+
+.cart-item span { flex:1; }
+
+.cart-item button { 
+  background:#ffcc00; 
+  border:none; 
+  padding:5px 10px; 
+  border-radius:10px; 
+  cursor:pointer; 
+  margin-left:5px; 
+}
+
+.cart-item button:hover { background:#ffaa00; }
+
+.button { 
+  background:#ffcc00; 
+  border:none; 
+  padding:15px; 
+  border-radius:10px; 
+  cursor:pointer; 
+  margin-top:10px; 
+  width:100%; 
+  font-size:1.1rem;
+}
+
+.button:hover { background:#ffaa00; }
+
+/* Payment Popup */
+#paymentPopup {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.6); display:none; justify-content:center; align-items:center; z-index:100;
+}
+
+#paymentPopup .popup-inner {
+  background:#fff; padding:20px; border-radius:15px; width:350px; text-align:center;
+}
+
+#payInput {
+  width:100%; padding:15px; font-size:30px; text-align:center;
+  border-radius:10px; margin-bottom:15px; border:1px solid #ccc;
+}
+
+#numPad {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:10px;
+}
+
+#numPad button {
+  padding:25px; background:#f4f4f4; border:none; border-radius:15px;
+  font-size:28px; cursor:pointer; transition:0.2s;
+}
+
+#numPad button:active { background:#ddd; }
+
+#confirmPay {
+  margin-top:15px; width:100%; padding:15px; background:#ffcc00;
+  border:none; border-radius:10px; font-size:22px; cursor:pointer;
+}
+
+#cancelPay {
+  margin-top:10px; width:100%; padding:15px; background:#ddd;
+  border:none; border-radius:10px; font-size:20px; cursor:pointer;
+}
+
+.payment-buttons { display:flex; gap:10px; margin-top:10px; }
+
+.payment-buttons .button { flex:1; }
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .container { max-width: 100%; gap: 15px; }
+  .menu-section { flex: 2.5; }
+  .menu-set h3 { font-size: 1.3rem; margin-bottom: 10px; }
+  .menu-cards { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .menu-card { padding: 25px; border-radius: 20px; font-size: 1.2rem; }
+  .cart-item { font-size: 1.05rem; margin-bottom: 12px; }
+  .cart-item button { padding: 10px 15px; font-size: 1.1rem; }
+  .button { padding: 15px; font-size: 1.2rem; border-radius: 12px; }
+  #payInput { font-size:36px; padding:18px; }
+  #numPad button { padding:30px; font-size:32px; }
+  #confirmPay { font-size:24px; padding:18px; }
+  #cancelPay { font-size:22px; padding:16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="menu-section" id="menu-container"></div>
+
+  <div class="cart-section">
+    <h3>Current Order</h3>
+    <div id="orderItems"></div>
+    <p>Total: RM <span id="orderTotal">0.00</span></p>
+
+    <div class="payment-buttons">
+      <button class="button" onclick="payQR()">Bayar QR</button>
+      <button class="button" onclick="payCash()">Bayar Cash</button>
+    </div>
+  </div>
+
+  <div class="rekod-section">
+    <h3>Rekod Jualan Sepanjang Hari</h3>
+
+    <p>Total Bayar: RM <span id="rekod_bayar">0.00</span></p>
+    <p>Baki Customer: RM <span id="rekod_baki">0.00</span></p>
+    <hr>
+
+    <p><b>Set Fries</b></p>
+    <p>The OG The Genzy: <span id="rekod_og">0</span> set</p>
+    <p>Duo Kriuk: <span id="rekod_duo">0</span> set</p>
+    <p>Fiesta Mania: <span id="rekod_fiesta">0</span> set</p>
+
+    <hr>
+
+    <p>Ais Goreng Terjual: <span id="rekod_ais">0</span> set</p>
+    <p>Ice Malaysia Terjual: <span id="rekod_ice">0</span> set</p>
+
+    <hr>
+    <p>Jumlah Semua: <span id="rekod_total">0</span> set</p>
+
+    <button class="button" onclick="resetRekod()">Reset Rekod Jualan</button>
+  </div>
+</div>
+
+<!-- PAYMENT POPUP -->
+<div id="paymentPopup">
+  <div class="popup-inner">
+    <h3>Masukkan Amount Bayar</h3>
+    <input id="payInput" type="text" readonly>
+    <div id="numPad">
+      <button class="numkey">1</button>
+      <button class="numkey">2</button>
+      <button class="numkey">3</button>
+      <button class="numkey">4</button>
+      <button class="numkey">5</button>
+      <button class="numkey">6</button>
+      <button class="numkey">7</button>
+      <button class="numkey">8</button>
+      <button class="numkey">9</button>
+      <button class="numkey">0</button>
+      <button class="numkey">.</button>
+      <button id="deleteKey">DEL</button>
+    </div>
+    <button id="confirmPay" onclick="confirmPayment()">Confirm</button>
+    <button id="cancelPay" onclick="closePayment()">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ===== MENU SET =====
+const menuSets = [
+  { setName:"Set Fries", category:"fries", items:[
+      {name:"The OG The Genzy",price:6.5},
+      {name:"Duo Kriuk",price:8},
+      {name:"Fiesta Mania",price:10}
+  ]},
+  { setName:"Set Ais Goreng", category:"ais", items:[
+      {name:"Strawberry",price:4},
+      {name:"Matcha",price:4},
+      {name:"Vanilla",price:4},
+      {name:"Cookies & Cream",price:4},
+      {name:"Chocolate",price:4}
+  ]},
+  { setName:"Set Ice Malaysia", category:"ice", items:[
+      {name:"Vanilla Coklat",price:1.9},
+      {name:"Oreo",price:1.9},
+      {name:"Blue Mint",price:1.9},
+      {name:"Jagung",price:1.9},
+      {name:"Strawberry",price:1.9},
+      {name:"Mango",price:1.9},
+      {name:"Durian",price:1.9}
+  ]}
+];
+
+let currentOrder = [];
+let counts = {};
+
+function renderMenuSets(){
+  const container = document.getElementById('menu-container');
+  container.innerHTML = '';
+  menuSets.forEach(set => {
+    let setDiv = document.createElement('div');
+    setDiv.className = 'menu-set';
+    let html = `<h3>${set.setName}</h3><div class="menu-cards">`;
+    set.items.forEach(item => {
+      html += `<div class="menu-card" onclick="addOrder('${set.category}','${item.name}',${item.price})">
+          <div>${item.name}</div><div>RM ${item.price.toFixed(2)}</div>
+        </div>`;
+    });
+    html += `</div>`;
+    setDiv.innerHTML = html;
+    container.appendChild(setDiv);
+  });
+}
+
+// ===== REKOD SYSTEM =====
+function loadRekod(){
+  return JSON.parse(localStorage.getItem('rekod_jualan')) || {
+    fries_og:0, fries_duo:0, fries_fiesta:0,
+    ais:0, ice:0
+  };
+}
+function saveRekod(obj){
+  localStorage.setItem('rekod_jualan', JSON.stringify(obj));
+}
+function addOrder(category,name,price){
+  currentOrder.push({name, price, category});
+  let rekod = loadRekod();
+  if(category === "fries"){
+    if(name === "The OG The Genzy") rekod.fries_og++;
+    if(name === "Duo Kriuk") rekod.fries_duo++;
+    if(name === "Fiesta Mania") rekod.fries_fiesta++;
+  }
+  if(category === "ais") rekod.ais++;
+  if(category === "ice") rekod.ice++;
+  saveRekod(rekod);
+  updateDisplay();
+}
+
+function adjustQuantity(key, delta){
+  const item = counts[key];
+  if(!item) return;
+  let rekod = loadRekod();
+  if(delta > 0){
+    currentOrder.push({name:item.name, price:item.price, category:item.category});
+    if(item.category === "fries"){
+      if(item.name === "The OG The Genzy") rekod.fries_og++;
+      if(item.name === "Duo Kriuk") rekod.fries_duo++;
+      if(item.name === "Fiesta Mania") rekod.fries_fiesta++;
+    }
+    if(item.category === "ais") rekod.ais++;
+    if(item.category === "ice") rekod.ice++;
+  } else {
+    const idx = currentOrder.findIndex(v => v.name===item.name && v.price===item.price);
+    if(idx > -1){
+      currentOrder.splice(idx,1);
+      if(item.category === "fries"){
+        if(item.name === "The OG The Genzy" && rekod.fries_og > 0) rekod.fries_og--;
+        if(item.name === "Duo Kriuk" && rekod.fries_duo > 0) rekod.fries_duo--;
+        if(item.name === "Fiesta Mania" && rekod.fries_fiesta > 0) rekod.fries_fiesta--;
+      }
+      if(item.category === "ais" && rekod.ais > 0) rekod.ais--;
+      if(item.category === "ice" && rekod.ice > 0) rekod.ice--;
+    }
+  }
+  saveRekod(rekod);
+  updateDisplay();
+}
+
+// ===== DISPLAY =====
+function updateDisplay(){
+  counts = {};
+  let total = 0;
+  currentOrder.forEach(item=>{
+    total += item.price;
+    const key = item.name + "_" + item.price;
+    if(counts[key]) counts[key].quantity++;
+    else counts[key] = {...item, quantity:1};
+  });
+  document.getElementById('orderTotal').innerText = total.toFixed(2);
+
+  const orderDiv = document.getElementById('orderItems');
+  orderDiv.innerHTML = '';
+  let i=1;
+  for(const key in counts){
+    const item = counts[key];
+    let div = document.createElement('div');
+    div.className='cart-item';
+    div.innerHTML = `<span>${i}. ${item.name} - RM ${item.price.toFixed(2)} x${item.quantity}</span>
+      <button onclick="adjustQuantity('${key}',1)">+</button>
+      <button onclick="adjustQuantity('${key}',-1)">-</button>`;
+    orderDiv.appendChild(div);
+    i++;
+  }
+
+  let saved = loadRekod();
+  document.getElementById('rekod_og').innerText = saved.fries_og;
+  document.getElementById('rekod_duo').innerText = saved.fries_duo;
+  document.getElementById('rekod_fiesta').innerText = saved.fries_fiesta;
+  document.getElementById('rekod_ais').innerText = saved.ais;
+  document.getElementById('rekod_ice').innerText = saved.ice;
+  document.getElementById('rekod_total').innerText =
+    saved.fries_og + saved.fries_duo + saved.fries_fiesta +
+    saved.ais + saved.ice;
+}
+
+// ===== PAYMENT =====
+function payQR(){
+  let total = parseFloat(document.getElementById("orderTotal").innerText);
+  if(total===0) return;
+  document.getElementById("rekod_bayar").innerText = total.toFixed(2);
+  document.getElementById("rekod_baki").innerText = "0.00";
+  nextCustomer();
+}
+
+function payCash(){
+  let total = parseFloat(document.getElementById("orderTotal").innerText);
+  if(total===0) return;
+  document.getElementById("payInput").value="";
+  document.getElementById("paymentPopup").style.display="flex";
+}
+
+function confirmPayment(){
+  let total = parseFloat(document.getElementById("orderTotal").innerText);
+  let bayar = parseFloat(document.getElementById("payInput").value);
+  if(isNaN(bayar) || bayar < total) return;
+  let baki = bayar - total;
+  document.getElementById("rekod_bayar").innerText = bayar.toFixed(2);
+  document.getElementById("rekod_baki").innerText = baki.toFixed(2);
+  closePayment();
+  nextCustomer();
+}
+
+function closePayment(){ document.getElementById("paymentPopup").style.display="none"; }
+
+// Keypad input
+document.querySelectorAll(".numkey").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    let input = document.getElementById("payInput");
+    input.value += btn.innerText;
+  });
+});
+document.getElementById("deleteKey").onclick = ()=>{
+  let input = document.getElementById("payInput");
+  input.value = input.value.slice(0,-1);
+}
+
+// ===== BUTTON ACTION =====
+function nextCustomer(){ currentOrder=[]; updateDisplay();}
+function resetRekod(){ 
+  currentOrder=[]; 
+  localStorage.removeItem('rekod_jualan'); 
+  document.getElementById("rekod_bayar").innerText = "0.00";
+  document.getElementById("rekod_baki").innerText = "0.00";
+  updateDisplay();
+}
+
+// ===== INIT =====
+window.onload = ()=>{
+  renderMenuSets();
+  updateDisplay();
+};
+</script>
+
+</body>
+</html>
